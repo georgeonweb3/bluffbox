@@ -1,0 +1,31 @@
+{
+  "dependencies": {
+    "@fhevm/solidity": "0.11.1"
+  },
+  "description": "BluffBox \u2014 Sealed Liar's Dice. Liar's Dice where the dice are never revealed, built on Zama FHEVM (Sepolia).",
+  "devDependencies": {
+    "@fhevm/hardhat-plugin": "0.4.2",
+    "@nomicfoundation/hardhat-chai-matchers": "^2.0.0",
+    "@nomicfoundation/hardhat-ethers": "^3.0.0",
+    "@nomicfoundation/hardhat-network-helpers": "^1.0.0",
+    "@types/chai": "^4.3.0",
+    "@types/mocha": "^10.0.0",
+    "@types/node": "^20.0.0",
+    "@zama-fhe/relayer-sdk": "0.4.1",
+    "chai": "^4.4.0",
+    "dotenv": "^16.0.0",
+    "ethers": "^6.13.0",
+    "hardhat": "^2.22.0",
+    "ts-node": "^10.9.0",
+    "typescript": "^5.5.0"
+  },
+  "license": "MIT",
+  "name": "bluffbox",
+  "scripts": {
+    "compile": "hardhat compile",
+    "deploy:sepolia": "hardhat run scripts/deploy.ts --network sepolia",
+    "play:sepolia": "hardhat run scripts/play-round.ts --network sepolia",
+    "test": "hardhat test"
+  },
+  "version": "1.0.0"
+}
