@@ -1,0 +1,34 @@
+name: Deploy Sepolia + play full round
+on:
+  workflow_dispatch:
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-audit --no-fund
+      - name: Deploy BluffBox to Sepolia
+        env:
+          SEPOLIA_RPC_URL: https://ethereum-sepolia-rpc.publicnode.com
+          PRIVATE_KEY: ${{ secrets.SEPOLIA_PRIVATE_KEY }}
+          PRIVATE_KEY_2: ${{ secrets.SEPOLIA_PRIVATE_KEY_2 }}
+        run: npx hardhat run scripts/deploy.ts --network sepolia
+      - name: Play one full round on Sepolia (kill-switch proof)
+        env:
+          SEPOLIA_RPC_URL: https://ethereum-sepolia-rpc.publicnode.com
+          PRIVATE_KEY: ${{ secrets.SEPOLIA_PRIVATE_KEY }}
+          PRIVATE_KEY_2: ${{ secrets.SEPOLIA_PRIVATE_KEY_2 }}
+        run: npx hardhat run scripts/play-round.ts --network sepolia
+      - name: Show deployment record
+        run: cat deployments/sepolia.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sepolia-deployment
+          if-no-files-found: warn
+          path: |
+            deployments/sepolia.json
+            frontend/config.js
