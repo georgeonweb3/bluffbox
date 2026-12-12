@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BluffBox — Sealed Liar's Dice</title>
+<meta name="description" content="Liar's Dice where the dice are never revealed. Encrypted dice on Zama FHEVM (Sepolia): bluff, call, and only one bit is ever published — was the bid true?" />
+<style>
+  :root { --bg:#0d0f14; --card:#171a22; --line:#262b38; --txt:#eef1f8; --mut:#9aa3b8; --acc:#ffd34d; --acc2:#7ee2a8; --bad:#ff7a7a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width:560px; margin:0 auto; padding:16px 14px 48px; }
+  h1 { font-size:28px; margin:10px 0 2px; letter-spacing:.2px; }
+  h1 .box { color:var(--acc); }
+  .tag { color:var(--mut); margin:0 0 14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin:12px 0; }
+  .card h2 { font-size:16px; margin:0 0 8px; }
+  button { background:var(--acc); color:#141414; border:0; border-radius:12px; padding:12px 16px; font-weight:700; font-size:15px; cursor:pointer; width:100%; margin:6px 0; }
+  button.secondary { background:#232836; color:var(--txt); border:1px solid var(--line); }
+  button.danger { background:var(--bad); color:#1a0505; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  input { width:100%; padding:12px; border-radius:12px; border:1px solid var(--line); background:#10131b; color:var(--txt); font-size:16px; margin:6px 0; }
+  .row { display:flex; gap:8px; } .row > * { flex:1; }
+  .dice { display:flex; gap:10px; justify-content:center; margin:10px 0; }
+  .die { width:64px; height:64px; border-radius:14px; background:#f5f2e8; color:#141414; display:flex; align-items:center; justify-content:center; font-size:44px; box-shadow:0 4px 0 #c9c2ab; }
+  .die.hidden { background:#232836; color:var(--mut); box-shadow:0 4px 0 #12151f; font-size:28px; }
+  .sel { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0; }
+  .sel button { width:auto; flex:1; min-width:44px; padding:10px 0; background:#232836; color:var(--txt); border:1px solid var(--line); }
+  .sel button.on { background:var(--acc); color:#141414; border-color:var(--acc); }
+  .mut { color:var(--mut); font-size:14px; }
+  .big { font-size:20px; font-weight:800; }
+  .score { display:flex; justify-content:space-between; align-items:center; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:999px; background:#232836; border:1px solid var(--line); font-size:13px; }
+  .log { font-size:13px; color:var(--mut); white-space:pre-wrap; word-break:break-word; max-height:180px; overflow:auto; }
+  a { color:var(--acc2); }
+  .verdict { text-align:center; font-size:22px; font-weight:800; padding:10px; }
+  .win { color:var(--acc2); } .lose { color:var(--bad); }
+  code { background:#10131b; padding:1px 6px; border-radius:6px; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Bluff<span class="box">Box</span> 🎲</h1>
+  <p class="tag">Sealed Liar's Dice — the dice are <b>never</b> revealed. Not to your opponent, not to a server, not even after the round. The contract counts encrypted dice and publishes one bit: <b>was the bid true?</b></p>
+
+  <div class="card" id="connectCard">
+    <h2>1 · Connect (Sepolia testnet, free)</h2>
+    <p class="mut">You need a wallet with a little Sepolia test ETH for gas. No real funds anywhere. Faucets: <a href="https://sepoliafaucet.com" target="_blank" rel="noopener">sepoliafaucet.com</a> · <a href="https://cloud.google.com/application/web3/faucet/ethereum/sepolia" target="_blank" rel="noopener">Google Cloud faucet</a></p>
+    <button id="connectBtn">Connect wallet</button>
+    <p class="mut" id="walletInfo">Not connected.</p>
+    <p class="mut" id="contractInfo"></p>
+  </div>
+
+  <div class="card" id="lobbyCard" style="display:none">
+    <h2>2 · Play</h2>
+    <button id="houseBtn">🏠 Play the House (bot, instant)</button>
+    <p class="mut" id="botInfo"></p>
+    <div class="row">
+      <button class="secondary" id="createBtn">Create game (get a code)</button>
+    </div>
+    <div class="row">
+      <input id="joinCode" inputmode="numeric" placeholder="Enter code e.g. BB-7" />
+      <button class="secondary" id="joinBtn" style="flex:0 0 110px">Join</button>
+    </div>
+    <p class="mut">Two-human mode: one player creates, shares the code, the other joins. No trusted party — dice are encrypted onchain either way.</p>
+  </div>
+
+  <div class="card" id="gameCard" style="display:none">
+    <div class="score">
+      <span class="pill" id="gameCode">BB-?</span>
+      <span class="pill" id="roundInfo">Round 1</span>
+      <span class="pill" id="scoreInfo">You 0 — 0 Opp</span>
+    </div>
+    <p class="mut" id="oppInfo"></p>
+    <h2 style="margin-top:10px">Your sealed dice</h2>
+    <div class="dice" id="myDice"><div class="die hidden">?</div><div class="die hidden">?</div><div class="die hidden">?</div></div>
+    <button class="secondary" id="revealBtn">🔓 Decrypt my dice (only I can)</button>
+    <h2 style="margin-top:14px">Opponent's dice</h2>
+    <div class="dice"><div class="die hidden">🔒</div><div class="die hidden">🔒</div><div class="die hidden">🔒</div></div>
+    <p class="mut">Encrypted onchain. Nobody — not you, not us, not the contract deployer — can decrypt them. Ever.</p>
+
+    <div id="bidArea">
+      <p class="big" id="bidInfo">No bid yet.</p>
+      <p class="mut">Bid: "at least <b>N</b> of all six dice show face <b>F</b>". Each bid must raise the last.</p>
+      <div class="sel" id="countSel"></div>
+      <div class="sel" id="faceSel"></div>
+      <button id="bidBtn">Place bid</button>
+      <button class="danger" id="callBtn">📣 Call bluff!</button>
+    </div>
+
+    <div id="resolveArea" style="display:none">
+      <p class="big">Bluff called. Counting encrypted dice…</p>
+      <button id="finalizeBtn">Reveal the verdict bit</button>
+      <p class="mut">This publishes exactly one bit — whether the bid was true — with a KMS proof anyone can verify. The dice themselves stay sealed.</p>
+    </div>
+
+    <div class="verdict" id="verdictInfo"></div>
+    <button class="secondary" id="nextBtn" style="display:none">Next round</button>
+    <button class="secondary" id="timeoutBtn" style="display:none">Claim timeout (opponent stalled)</button>
+    <p class="mut" id="turnInfo"></p>
+  </div>
+
+  <div class="card">
+    <h2>Why FHE? The fairness proof</h2>
+    <p class="mut">On a transparent chain, Liar's Dice is impossible: dice sit in public storage, anyone peeks on an explorer, and bluffing is mathematically dead. In BluffBox:</p>
+    <p class="mut">· Dice roll from <b>onchain encrypted randomness</b> — no player or server can bias or peek.<br/>
+    · Each player decrypts <b>only their own dice</b> (ACL-enforced; the deployer is denied too — proven in the test suite).<br/>
+    · Resolution counts matching dice <b>under encryption</b> and publishes a single signed bit.<br/>
+    · Dice are <b>never revealed, even after the round</b> — rematches leak no tendencies.<br/>
+    · Stalled opponent? Claim the round by timeout. Resolution is permissionless, so nobody can brick a match.</p>
+    <p class="mut">Full cheat-eval (explorer peek 0%, deployer peek reverts, 1,000-roll distribution) is in the repo README and runs as tests.</p>
+  </div>
+
+  <div class="card"><h2>Log</h2><div class="log" id="log"></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script src="config.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const log = (m) => { $("log").textContent += m + "\n"; $("log").scrollTop = 1e9; };
+const FACES = ["⚀","⚁","⚂","⚃","⚄","⚅"];
+const ABI = [
+  "function createGame() returns (uint256)",
+  "function createGameVs(uint256 gameId, address opponent)",
+  "function joinGame(uint256 gameId)",
+  "function bid(uint256 gameId, uint8 count, uint8 face)",
+  "function callBluff(uint256 gameId)",
+  "function finalizeRound(uint256 gameId, bytes cleartexts, bytes decryptionProof)",
+  "function nextRound(uint256 gameId)",
+  "function claimTimeout(uint256 gameId)",
+  "function getGame(uint256 gameId) view returns (tuple(address,address,uint8,uint8,uint8,uint8,uint8,uint8,uint8,uint8,uint8,bool,uint256))",
+  "function getMyDiceHandles(uint256 gameId) view returns (bytes32[3])",
+  "function getVerdictHandle(uint256 gameId) view returns (bytes32)",
+  "function nextGameId() view returns (uint256)",
+  "event GameCreated(uint256 indexed gameId, address indexed player1)"
+];
+const PHASE = ["Open","Bidding","Resolving","RoundOver","MatchOver","Cancelled"];
+let provider, signer, me, contract, fhevmInstance, gameId = null, myIdx = null, botMode = false;
+let selCount = 1, selFace = 6, lastState = null, botActing = false;
+const RPC = "https://ethereum-sepolia-rpc.publicnode.com";
+
+function botWallet() {
+  let pk = localStorage.getItem("bluffbox_bot_pk");
+  if (!pk) { pk = ethers.Wallet.createRandom().privateKey; localStorage.setItem("bluffbox_bot_pk", pk); }
+  return new ethers.Wallet(pk, new ethers.JsonRpcProvider(RPC));
+}
+
+async function loadRelayerSDK() {
+  if (window.relayerSDK) return window.relayerSDK;
+  await new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.umd.cjs";
+    s.onload = res; s.onerror = rej; document.head.appendChild(s);
+  });
+  return window.relayerSDK;
+}
+
+async function getFhevm() {
+  if (fhevmInstance) return fhevmInstance;
+  const sdk = await loadRelayerSDK();
+  await sdk.initSDK();
+  fhevmInstance = await sdk.createInstance({ ...sdk.SepoliaConfig, network: window.ethereum });
+  return fhevmInstance;
+}
+
+async function userDecrypt(handles, signerObj, userAddr) {
+  const inst = await getFhevm();
+  const addr = window.BLUFFBOX_CONFIG.address;
+  const keypair = inst.generateKeypair();
+  const start = Math.floor(Date.now() / 1000);
+  const days = 1;
+  const eip712 = inst.createEIP712(keypair.publicKey, [addr], start, days);
+  const sig = await signerObj.signTypedData(eip712.domain, { UserDecryptRequestVerification: eip712.types.UserDecryptRequestVerification }, eip712.message);
+  const pairs = handles.map(h => ({ handle: h, contractAddress: addr }));
+  const res = await inst.userDecrypt(pairs, keypair.privateKey, keypair.publicKey, sig, [addr], userAddr, start, days);
+  return handles.map(h => Number(res[h]));
+}
+
+async function connect() {
+  if (!window.ethereum) { alert("No wallet found. Open this page in a wallet browser (e.g. MetaMask)."); return; }
+  provider = new ethers.BrowserProvider(window.ethereum);
+  await provider.send("eth_requestAccounts", []);
+  try { await provider.send("wallet_switchEthereumChain", [{ chainId: "0xaa36a7" }]); } catch(e) { log("Chain switch: " + e.message); }
+  signer = await provider.getSigner();
+  me = await signer.getAddress();
+  const bal = await provider.getBalance(me);
+  $("walletInfo").textContent = `Connected: ${me.slice(0,6)}…${me.slice(-4)} · ${Number(ethers.formatEther(bal)).toFixed(4)} Sepolia ETH`;
+  const addr = window.BLUFFBOX_CONFIG.address;
+  $("contractInfo").innerHTML = addr ? `Contract: <a target="_blank" href="https://sepolia.etherscan.io/address/${addr}">${addr.slice(0,10)}…</a> · <a target="_blank" href="https://sepolia.etherscan.io/tx/${window.BLUFFBOX_CONFIG.deployTx}">deploy tx</a>` : "Contract not deployed yet.";
+  contract = new ethers.Contract(addr, ABI, signer);
+  $("lobbyCard").style.display = "block";
+  const bw = botWallet();
+  const bbal = await new ethers.JsonRpcProvider(RPC).getBalance(bw.address);
+  $("botInfo").innerHTML = `House bot wallet: <code>${bw.address}</code> (${Number(ethers.formatEther(bbal)).toFixed(4)} ETH). The bot needs a little Sepolia ETH for its moves — send it some from a faucet if it's empty. Its dice are encrypted exactly like yours; it bids from its own decrypted dice.`;
+  log("Connected " + me);
+}
+
+async function createOpen() {
+  const tx = await contract.createGame(); log("createGame tx " + tx.hash);
+  const rc = await tx.wait();
+  for (const l of rc.logs) { try { const p = contract.interface.parseLog(l); if (p && p.name === "GameCreated") gameId = p.args.gameId; } catch(e){} }
+  myIdx = 0; botMode = false;
+  $("gameCard").style.display = "block";
+  log("Game code BB-" + gameId + " — share it. Waiting for opponent to join…");
+  refresh();
+}
+
+async function playHouse() {
+  const bw = botWallet();
+  const bbal = await new ethers.JsonRpcProvider(RPC).getBalance(bw.address);
+  if (bbal === 0n) { alert("The House bot wallet has 0 Sepolia ETH. Send it a little test ETH first:\n" + bw.address); return; }
+  const tx = await contract.createGame(); const rc = await tx.wait();
+  for (const l of rc.logs) { try { const p = contract.interface.parseLog(l); if (p && p.name === "GameCreated") gameId = p.args.gameId; } catch(e){} }
+  const tx2 = await contract.createGameVs(gameId, bw.address); await tx2.wait();
+  myIdx = 0; botMode = true;
+  $("gameCard").style.display = "block";
+  log("House match started, game BB-" + gameId);
+  refresh();
+}
+
+async function join() {
+  const raw = $("joinCode").value.trim().replace(/^BB-/i, "");
+  gameId = BigInt(raw);
+  const tx = await contract.joinGame(gameId); await tx.wait();
+  myIdx = 1; botMode = false;
+  $("gameCard").style.display = "block";
+  log("Joined BB-" + gameId);
+  refresh();
+}
+
+function renderSel() {
+  $("countSel").innerHTML = [1,2,3,4,5,6].map(n => `<button data-n="${n}" class="${n===selCount?'on':''}">${n}×</button>`).join("");
+  $("faceSel").innerHTML = [1,2,3,4,5,6].map(n => `<button data-f="${n}" class="${n===selFace?'on':''}">${FACES[n-1]}</button>`).join("");
+  document.querySelectorAll("#countSel button").forEach(b => b.onclick = () => { selCount = +b.dataset.n; renderSel(); });
+  document.querySelectorAll("#faceSel button").forEach(b => b.onclick = () => { selFace = +b.dataset.f; renderSel(); });
+}
+
+async function refresh() {
+  if (gameId === null || !contract) return;
+  try {
+    const g = await contract.getGame(gameId);
+    lastState = g;
+    const [p1,p2,phase,turn,bidCount,bidFace,lastBidder,s1,s2,round,winner,verdictTrue,deadline] = g;
+    const ph = PHASE[Number(phase)];
+    $("gameCode").textContent = "BB-" + gameId;
+    $("roundInfo").textContent = "Round " + round + " · " + ph;
+    const myScore = myIdx === 0 ? s1 : s2, oppScore = myIdx === 0 ? s2 : s1;
+    $("scoreInfo").textContent = `You ${myScore} — ${oppScore} Opp`;
+    $("oppInfo").textContent = p2 === ethers.ZeroAddress ? "Waiting for opponent to join with code BB-" + gameId + "…" : `Opponent: ${(myIdx===0?p2:p1).slice(0,6)}…${(myIdx===0?p2:p1).slice(-4)}${botMode ? " (House bot)" : ""}`;
+    $("bidInfo").textContent = Number(bidCount) === 0 ? "No bid yet — opening bid is yours to make." : `Current bid: at least ${bidCount} × ${FACES[Number(bidFace)-1]} (${Number(lastBidder)===myIdx ? "yours" : "opponent's"})`;
+    const myTurn = Number(turn) === myIdx && ph === "Bidding";
+    $("bidBtn").disabled = !myTurn; $("callBtn").disabled = !myTurn || Number(bidCount) === 0;
+    $("bidArea").style.display = ph === "Bidding" ? "block" : "none";
+    $("resolveArea").style.display = ph === "Resolving" ? "block" : "none";
+    $("nextBtn").style.display = ph === "RoundOver" ? "block" : "none";
+    const now = Math.floor(Date.now()/1000);
+    $("timeoutBtn").style.display = (ph === "Bidding" && !myTurn && now > Number(deadline)) ? "block" : "none";
+    $("turnInfo").textContent = ph === "Bidding" ? (myTurn ? "Your move. Deadline in " + Math.max(0, Number(deadline)-now) + "s." : "Opponent's move…") : "";
+    if (ph === "RoundOver" || ph === "MatchOver") {
+      const iWon = Number(winner) === myIdx;
+      $("verdictInfo").innerHTML = ph === "MatchOver"
+        ? (iWon ? `<span class="win">🏆 You win the match ${myScore}–${oppScore}!</span>` : `<span class="lose">Opponent wins the match ${oppScore}–${myScore}.</span>`)
+        : (iWon ? `<span class="win">✅ Round yours — the bid was ${verdictTrue ? "TRUE" : "a BLUFF"}.</span>` : `<span class="lose">❌ Round to opponent — the bid was ${verdictTrue ? "TRUE" : "a BLUFF"}.</span>`);
+    } else $("verdictInfo").textContent = "";
+    if (botMode && ph === "Bidding" && Number(turn) === 1 && !botActing) botMove(g);
+    if (botMode && ph === "RoundOver" && !botActing) { botActing = true; setTimeout(async () => { try { const bc = new ethers.Contract(window.BLUFFBOX_CONFIG.address, ABI, botWallet()); await (await bc.nextRound(gameId)).wait(); log("Bot started next round"); } catch(e){ log("bot nextRound: " + e.message); } botActing = false; refresh(); }, 2500); }
+  } catch(e) { log("refresh: " + e.message); }
+}
+
+async function botMove(g) {
+  botActing = true;
+  try {
+    await new Promise(r => setTimeout(r, 1500));
+    const bw = botWallet();
+    const bc = new ethers.Contract(window.BLUFFBOX_CONFIG.address, ABI, bw);
+    const handles = await bc.getMyDiceHandles(gameId);
+    const dice = await userDecrypt([...handles], bw, bw.address);
+    const bidCount = Number(g[4]), bidFace = Number(g[5]);
+    const mine = (f) => dice.filter(d => d === f).length;
+    // Strategy: expected total for face f ≈ mine(f) + 0.5 (opponent's 3 dice average 0.5 per face).
+    // Call when the bid exceeds my count + 2 (needs 2+ of opponent's 3 on that face — unlikely),
+    // or with 35% probability when it exceeds my count + 1. Otherwise raise honestly,
+    // bluffing +1 about 30% of the time.
+    const shouldCall = bidCount > 0 && (bidCount >= mine(bidFace) + 3 || (bidCount === mine(bidFace) + 2 && Math.random() < 0.35));
+    if (shouldCall) {
+      log("Bot calls bluff on " + bidCount + "×" + bidFace);
+      await (await bc.callBluff(gameId)).wait();
+    } else {
+      let bestFace = 1, best = -1;
+      for (let f = 1; f <= 6; f++) if (mine(f) > best) { best = mine(f); bestFace = f; }
+      let count = Math.max(1, best + (Math.random() < 0.3 ? 1 : 0));
+      let face = bestFace;
+      // Ensure a legal raise.
+      if (bidCount > 0 && !(count > bidCount || (count === bidCount && face > bidFace))) {
+        if (bidFace < 6) { count = bidCount; face = bidFace + 1; } else { count = bidCount + 1; face = bestFace; }
+      }
+      if (count > 6) { log("Bot calls (ladder maxed)"); await (await bc.callBluff(gameId)).wait(); }
+      else { log(`Bot bids ${count}×${face}`); await (await bc.bid(gameId, count, face)).wait(); }
+    }
+  } catch(e) { log("bot: " + e.message); }
+  botActing = false;
+  refresh();
+}
+
+$("connectBtn").onclick = () => connect().catch(e => log(e.message));
+$("createBtn").onclick = () => createOpen().catch(e => log(e.message));
+$("houseBtn").onclick = () => playHouse().catch(e => log(e.message));
+$("joinBtn").onclick = () => join().catch(e => log(e.message));
+$("revealBtn").onclick = async () => {
+  try {
+    const handles = await contract.getMyDiceHandles(gameId);
+    const dice = await userDecrypt([...handles], signer, me);
+    $("myDice").innerHTML = dice.map(d => `<div class="die">${FACES[d-1]}</div>`).join("");
+    log("Decrypted my dice: " + dice.join(", "));
+  } catch(e) { log("decrypt: " + e.message); }
+};
+$("bidBtn").onclick = async () => { try { const tx = await contract.bid(gameId, selCount, selFace); await tx.wait(); log(`Bid ${selCount}×${selFace}`); refresh(); } catch(e){ log(e.message); } };
+$("callBtn").onclick = async () => { try { const tx = await contract.callBluff(gameId); await tx.wait(); log("Called bluff!"); refresh(); } catch(e){ log(e.message); } };
+$("finalizeBtn").onclick = async () => {
+  try {
+    const inst = await getFhevm();
+    const handle = await contract.getVerdictHandle(gameId);
+    const res = await inst.publicDecrypt([handle]);
+    log("Verdict bit decrypted publicly: " + res.clearValues[handle]);
+    const tx = await contract.finalizeRound(gameId, res.abiEncodedClearValues, res.decryptionProof);
+    await tx.wait(); log("Verdict published onchain: " + tx.hash); refresh();
+  } catch(e){ log(e.message); }
+};
+$("nextBtn").onclick = async () => { try { await (await contract.nextRound(gameId)).wait(); $("myDice").innerHTML = `<div class="die hidden">?</div><div class="die hidden">?</div><div class="die hidden">?</div>`; refresh(); } catch(e){ log(e.message); } };
+$("timeoutBtn").onclick = async () => { try { await (await contract.claimTimeout(gameId)).wait(); refresh(); } catch(e){ log(e.message); } };
+
+renderSel();
+setInterval(refresh, 4000);
+</script>
+</body>
+</html>
