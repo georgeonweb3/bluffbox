@@ -4,7 +4,7 @@
 
 Built for the **Zama Developer Program Season 5 — Confidential Gaming** bounty. Deployed on **Ethereum Sepolia** (testnet only, no real funds).
 
-- 🎮 **Play:** demo URL pending hosting (see SUBMISSION-PACK.md in the lane dir)
+- 🎮 **Play:** https://georgeonweb3.github.io/bluffbox/ (Sepolia testnet, free)
 - 📜 **Contract (Sepolia):** [`0x9Ad1669f32C181CC2E2EC4A7Fb1b065E9a34F917`](https://sepolia.etherscan.io/address/0x9Ad1669f32C181CC2E2EC4A7Fb1b065E9a34F917) · [deploy tx](https://sepolia.etherscan.io/tx/0x608f4c3cb3c465d820003c9a03c0d91b8b491069b7d7689e71aaa44924911db9)
 - 🎬 **3-minute pitch:** video pending (recorded Dec 13–14, link filled at filing)
 
