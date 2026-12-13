@@ -1,2 +1,5 @@
-// Replaced by scripts/deploy.ts with the live Sepolia deployment.
-window.BLUFFBOX_CONFIG = { address: "", chainId: 11155111, deployTx: null };
+window.BLUFFBOX_CONFIG = {
+  "address": "0x9Ad1669f32C181CC2E2EC4A7Fb1b065E9a34F917",
+  "chainId": 11155111,
+  "deployTx": "0x608f4c3cb3c465d820003c9a03c0d91b8b491069b7d7689e71aaa44924911db9"
+};

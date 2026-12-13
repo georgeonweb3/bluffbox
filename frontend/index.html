@@ -59,7 +59,7 @@
       <button class="secondary" id="createBtn">Create game (get a code)</button>
     </div>
     <div class="row">
-      <input id="joinCode" inputmode="numeric" placeholder="Enter code e.g. BB-7" />
+      <input id="joinCode" placeholder="Enter code e.g. BB-7" />
       <button class="secondary" id="joinBtn" style="flex:0 0 110px">Join</button>
     </div>
     <p class="mut">Two-human mode: one player creates, shares the code, the other joins. No trusted party — dice are encrypted onchain either way.</p>
@@ -150,7 +150,7 @@ async function loadRelayerSDK() {
   if (window.relayerSDK) return window.relayerSDK;
   await new Promise((res, rej) => {
     const s = document.createElement("script");
-    s.src = "https://cdn.zama.org/relayer-sdk-js/0.3.0-5/relayer-sdk-js.umd.cjs";
+    s.src = "https://cdn.zama.org/relayer-sdk-js/0.4.1/relayer-sdk-js.umd.cjs";
     s.onload = res; s.onerror = rej; document.head.appendChild(s);
   });
   return window.relayerSDK;
