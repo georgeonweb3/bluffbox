@@ -17,6 +17,7 @@ async function decryptDice(game: any, address: string, gameId: bigint, signer: a
 }
 
 async function main() {
+  await fhevm.initializeCLIApi();
   const dep = JSON.parse(
     fs.readFileSync(path.join(__dirname, "..", "deployments", "sepolia.json"), "utf8")
   );
