@@ -4,9 +4,9 @@
 
 Built for the **Zama Developer Program Season 5 — Confidential Gaming** bounty. Deployed on **Ethereum Sepolia** (testnet only, no real funds).
 
-- 🎮 **Play:** [demo link]
-- 📜 **Contract (Sepolia):** [address]
-- 🎬 **3-minute pitch:** [video link]
+- 🎮 **Play:** demo URL pending hosting (see SUBMISSION-PACK.md in the lane dir)
+- 📜 **Contract (Sepolia):** [`0x9Ad1669f32C181CC2E2EC4A7Fb1b065E9a34F917`](https://sepolia.etherscan.io/address/0x9Ad1669f32C181CC2E2EC4A7Fb1b065E9a34F917) · [deploy tx](https://sepolia.etherscan.io/tx/0x608f4c3cb3c465d820003c9a03c0d91b8b491069b7d7689e71aaa44924911db9)
+- 🎬 **3-minute pitch:** video pending (recorded Dec 13–14, link filled at filing)
 
 ## Why this game needs FHE
 
@@ -44,7 +44,7 @@ The submission's spine: an attacker with full chain state, mempool, frontend cod
 
 ### Results
 
-[TEST RESULTS — filled from the green test run]
+Hardhat FHEVM mock suite: **12/12 green** (Dec 12, 2026, solc 0.8.27). Cheat-eval: explorer/deployer/opponent peek = 0 dice decrypted. 1,000-roll distribution by face: 164 / 163 / 156 / 175 / 169 / 173. Counter-pick blind simulation: 496/1,000 (≈ chance).
 
 ### Real vs simulated
 
